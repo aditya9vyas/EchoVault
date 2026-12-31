@@ -8,17 +8,16 @@
 
 ## Try it in a minute
 
-1. Open the app in current desktop Chrome and wait for **Local AI ready**.
-2. Search for `font families lettering`. The typography example uses different words.
-3. Try `images today`, switch to Timeline or star a result.
-4. Save a screenshot with English text. Search for a word inside the image and open the result to inspect the transcription.
-5. Use **Settings → Remove examples** to start with an empty vault.
+1. Choose **Sign up** for your first visit or **Log in** to restore your library. Both use Google.
+2. Choose **Add memory** and save a note, screenshot, link or PDF.
+3. Search for a phrase in your saved content. Open the same account on your phone to see it there.
+4. Use **Account → Sign out** to return to the welcome screen.
 
 ## Accounts and appearance
 
 Use the sun or moon in the header to switch themes. EchoVault follows your system preference until you choose a theme. Settings exports text and links as JSON.
 
-[Optional Firebase setup and privacy](docs/cloud.md) covers Google sign-in, account-specific libraries and automatic sync. Deployments without Firebase configuration use local mode.
+[Firebase setup and privacy](docs/cloud.md) covers Google sign-in, account-specific libraries and automatic sync. The dashboard stays locked while signed out or if Firebase configuration is missing.
 
 ## How retrieval works
 
@@ -52,11 +51,11 @@ Use Node.js 24+, Bash, curl and zip. The asset script downloads the model from H
 npm ci
 npm run prepare-assets
 npm test
-npm run build
+VITE_LOCAL_DEMO=true npm run build
 npx vite preview --base=/EchoVault/
 ```
 
-In a second terminal, run `node smoke.mjs` with Chrome installed. It uses an isolated profile, generates a PNG and PDF, verifies semantic retrieval and extraction, then disconnects the browser and checks persistence and mobile width. Set `VAULT_URL` to test a deployed build.
+In a second terminal, run `node smoke.mjs` with Chrome installed. It uses an isolated profile, generates a PNG and PDF, verifies semantic retrieval and extraction, then disconnects the browser and checks persistence and mobile width. This isolated demo build is for testing only. Use the Firebase emulator tests in docs/cloud.md for the sign-in flow.
 
 The Pages workflow tests and builds each push to main. Forks should update the hosted URL in the extension and enable GitHub Actions as the Pages source.
 

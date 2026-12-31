@@ -7,7 +7,39 @@
     <link rel="icon" href="./logo.svg" />
   </head>
   <body>
-    <aside>
+    <div id="welcome">
+      <div class="gate">
+        <div class="brand"><img src="./logo.svg" alt="" />EchoVault</div>
+        <div class="choices">
+          <button id="signin" aria-pressed="true">Log in</button
+          ><button id="signup" aria-pressed="false">Sign up</button>
+        </div>
+        <h1 id="greeting">Welcome back</h1>
+        <p id="intro">Log in to search your private library.</p>
+        <button id="login" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="#4285F4"
+              d="M22.6 12.25q0-1.17-.2-2.25H12v4.26h5.94a5.08 5.08 0 0 1-2.2 3.34v2.77h3.56q3.3-3.05 3.3-8.12"
+            />
+            <path
+              fill="#34A853"
+              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-1 .66-2.27 1.06-3.72 1.06-2.87 0-5.31-1.94-6.18-4.55H2.14v2.85A11 11 0 0 0 12 23"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.82 14.09a6.6 6.6 0 0 1 0-4.18V7.06H2.14a11 11 0 0 0 0 9.88z"
+            />
+            <path
+              fill="#EA4335"
+              d="M12 5.36c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.58 10.58 0 0 0 12 1a11 11 0 0 0-9.86 6.06l3.68 2.85C6.69 7.3 9.13 5.36 12 5.36"
+            /></svg
+          ><span>Log in with Google</span>
+        </button>
+        <p id="authStatus" role="status">Checking your session…</p>
+      </div>
+    </div>
+    <aside hidden>
       <strong><img src="./logo.svg" />EchoVault</strong>
       <nav></nav>
       <footer>
@@ -16,7 +48,7 @@
         ><small id="state">Stored on this device</small>
       </footer>
     </aside>
-    <main>
+    <main hidden>
       <header>
         <button id="menu" aria-label="Menu"></button><b id="page"></b
         ><button id="theme" aria-label="Toggle dark mode"></button

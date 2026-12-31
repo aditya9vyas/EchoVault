@@ -734,3 +734,93 @@ dialog button:disabled {
     width: 22px;
   }
 }
+#welcome {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background:
+    radial-gradient(ellipse at 10% 30%, #cbd6ff88, transparent 56%),
+    radial-gradient(ellipse at 85% 80%, #dbceff99, transparent 55%), #f6f8ff;
+}
+.gate {
+  background: #fff;
+  width: min(100%, 440px);
+  padding: clamp(24px, 5vw, 44px);
+  border-radius: 26px;
+  border: 1px solid var(--line);
+  text-align: center;
+  box-shadow: 0 24px 85px #2434811a;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  font-weight: 800;
+  font-size: 25px;
+  letter-spacing: -1px;
+}
+.brand img {
+  width: 40px;
+}
+.choices {
+  display: flex;
+  background: #f1f3f9;
+  border-radius: 13px;
+  padding: 5px;
+  margin: 34px 0 30px;
+}
+.choices button,
+#login {
+  justify-content: center;
+  flex: 1;
+  font-size: 15px;
+}
+.choices button[aria-pressed="true"] {
+  color: #414ef1;
+  background: white;
+  box-shadow: 0 2px 6px #11193115;
+}
+.gate h1 {
+  font-size: clamp(24px, 5vw, 31px);
+}
+#login {
+  width: 100%;
+  margin-top: 28px;
+  background: white;
+  color: #1f2332;
+  padding: 15px;
+  border: 1px solid #cdd2e3;
+  gap: 12px;
+}
+#login:hover {
+  background: #f3f5ff;
+  border-color: #6870ee;
+}
+#login:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+#authStatus {
+  font-size: 13px;
+}
+#authStatus:empty {
+  display: none;
+}
+.dark #welcome {
+  background:
+    radial-gradient(ellipse at 15% 20%, #263359, transparent 58%),
+    radial-gradient(ellipse at 90% 85%, #2c2352, transparent 50%), #0d1121;
+}
+.dark .gate {
+  background: #171d30;
+}
+.dark .choices {
+  background: #101425;
+}
+.dark .choices button[aria-pressed="true"] {
+  background: #303a62;
+  color: white;
+}

@@ -1,6 +1,6 @@
-# Optional Google accounts
+# Google accounts
 
-EchoVault defaults to the browser library. A configured build shows **Continue with Google** under Account. First sign-in creates the account. Use the same Google account on another device to see its library. Local examples and previously saved files stay separate unless you choose **Copy local memories to cloud**. Copying skips existing IDs. Extension imports into an account require a separate opt-in on each device.
+Signed-out visitors start on the Log in or Sign up screen. Both actions use Google. Existing sessions open their own dashboard directly. First sign-in creates the account. Use the same Google account on another device to see its library. Local examples and previously saved files stay separate unless you choose **Copy local memories to cloud**. Copying skips existing IDs. Extension imports into an account require a separate opt-in on each device.
 
 ## Deployment
 

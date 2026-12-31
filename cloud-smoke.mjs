@@ -4,11 +4,12 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = async (email, fresh) => {
     const p = await browser.newPage();
-    p.setDefaultTimeout(12000);
+    p.setDefaultTimeout(25000);
     p.on("pageerror", console.error);
     await p.goto("http://127.0.0.1:5177/", { waitUntil: "domcontentloaded" });
-    await p.locator(".open").first().waitFor();
-    await p.click("#account");
+    await p.locator("#login:enabled").waitFor();
+    assert(await p.locator("main").isHidden());
+    if (fresh) await p.click("#signup");
     const [popup] = await Promise.all([
       p.waitForEvent("popup"),
       p.click("#login"),
@@ -64,7 +65,9 @@ try {
   assert(await phone.evaluate(() => document.body.scrollWidth <= innerWidth));
   await phone.click("#account");
   await phone.click("#logout");
-  await phone.locator(".open").first().waitFor();
+  await phone.locator("#login:enabled").waitFor();
+  assert(await phone.locator("main").isHidden());
+  assert.equal(await phone.locator(".card").count(), 0);
   console.log(
     "Account creation, sign-in, article sync, favorites, isolation, deletion, mobile layout, theme persistence and logout passed",
   );

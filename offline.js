@@ -11,6 +11,7 @@ writeFileSync(
   `
 const version='echovault-${Date.now()}'
 self.oninstall=e=>e.waitUntil((async()=>{
+ await self.skipWaiting()
  const cache=await caches.open(version)
  for(const file of ${JSON.stringify(assets)}){
    const response=await fetch(file,{cache:'reload'})
@@ -27,6 +28,12 @@ self.onfetch=e=>{
  if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return
  e.respondWith((async()=>{
  const c=await caches.open(version)
+ if(e.request.mode==='navigate'){
+   try{
+     const page=await fetch(e.request,{cache:'no-cache'})
+     if(page.ok)return page
+   }catch{}
+ }
  const hit=await c.match(e.request.mode==='navigate'?'index.html':e.request)
  return hit||fetch(e.request)
  })())

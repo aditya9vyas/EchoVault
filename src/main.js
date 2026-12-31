@@ -377,6 +377,11 @@ async function switchLibrary(next, records) {
     index();
     return;
   }
+  const locked = !next && !localDemo;
+  $("main").hidden = $("aside").hidden = locked;
+  $("#welcome").hidden = !locked;
+  $("#login").disabled = false;
+  $("#authStatus").textContent = "";
   $("#add").disabled = false;
   $("#account").disabled = false;
   const current = ++mode;
@@ -395,6 +400,10 @@ async function switchLibrary(next, records) {
     "<span>" +
     esc(account ? account.user.displayName || account.user.email : "Account") +
     "</span>";
+  if (locked) {
+    results.replaceChildren();
+    return;
+  }
   if (!account) {
     const local = await transaction((s) => s.getAll());
     if (mode !== current) return;
@@ -420,7 +429,7 @@ $("#account").onclick = () => {
  <button id="import">Copy local memories to cloud</button>
  <label><input id="capture" type="checkbox" ${localStorage.getItem(key) ? "checked" : ""}> Import extension captures to this account</label>
  <button id="logout">Sign out</button><p id="feedback"></p>`
-      : `<h2>Your library</h2><p>Local memories stay in this browser. Connect Google to create a separate private library and sync it across devices. You can copy local memories after signing in.</p>${cloud ? '<button id="login" class="primary">Continue with Google</button>' : "<p>Google sign-in is not configured yet. Local search and saving are available.</p>"}<p id="feedback"></p>`,
+      : "<h2>Local demo</h2><p>This test build uses browser storage.</p>",
   );
   const action = (id, fn) => {
     const button = $(id);
@@ -437,7 +446,7 @@ $("#account").onclick = () => {
       }
     };
   };
-  action("#login", () => cloud.login());
+
   action("#logout", () => cloud.logout());
   action("#import", async (feedback) => {
     const local = (await transaction((s) => s.getAll())).filter(
@@ -480,12 +489,45 @@ const config = emulate
       authDomain: "demo-echovault.firebaseapp.com",
     }
   : JSON.parse(import.meta.env.VITE_FIREBASE_CONFIG || "null");
+const localDemo = !config && import.meta.env.VITE_LOCAL_DEMO === "true";
+function chooseSignup(signup) {
+  $("#signin").setAttribute("aria-pressed", String(!signup));
+  $("#signup").setAttribute("aria-pressed", String(signup));
+  $("#greeting").textContent = signup ? "Create your account" : "Welcome back";
+  $("#intro").textContent = signup
+    ? "Save articles, notes and files in one private library across your devices."
+    : "Log in to search your private library.";
+  $("#login span").textContent = signup
+    ? "Sign up with Google"
+    : "Log in with Google";
+}
+$("#signin").onclick = () => chooseSignup(false);
+$("#signup").onclick = () => chooseSignup(true);
+$("#login").onclick = async () => {
+  $("#login").disabled = true;
+  $("#authStatus").textContent = "Continue in the Google window.";
+  try {
+    await cloud.login();
+  } catch (err) {
+    $("#authStatus").textContent =
+      err.code === "auth/popup-blocked"
+        ? "Allow pop-ups for EchoVault and try again."
+        : err.code === "auth/popup-closed-by-user"
+          ? "Window closed. You can try again."
+          : "Could not connect to Google. Check your connection and try again.";
+  } finally {
+    $("#login").disabled = false;
+  }
+};
 if (config) {
-  $("#add").disabled = true;
-  $("#account").disabled = true;
-  const { connect } = await import("./cloud");
-  cloud = connect(config, switchLibrary, status, emulate);
-} else await switchLibrary(null);
+  try {
+    const { connect } = await import("./cloud");
+    cloud = connect(config, switchLibrary, status, emulate);
+  } catch {
+    $("#authStatus").textContent = "Sign-in unavailable. Reconnect and reload.";
+  }
+} else if (localDemo) await switchLibrary(null);
+else $("#authStatus").textContent = "Sign-in unavailable. Please reload later.";
 window.addEventListener("message", async (e) => {
   if (
     e.origin !== location.origin ||
@@ -494,7 +536,7 @@ window.addEventListener("message", async (e) => {
   )
     return;
   const { item, id } = e.data;
-  if (!mode) return;
+  if (!mode || (!account && !localDemo)) return;
   if (account && !localStorage.getItem("capture-" + account.user.uid)) return;
   if (typeof item?.url !== "string" || !/^https:\/\//.test(item.url)) return;
   await save({
@@ -508,6 +550,7 @@ window.addEventListener("message", async (e) => {
   window.postMessage({ kind: "echo-ack", id }, location.origin);
 });
 started = true;
-if (mode) window.postMessage({ kind: "echo-ready" }, location.origin);
+if (account || localDemo)
+  window.postMessage({ kind: "echo-ready" }, location.origin);
 if (import.meta.env.PROD && "serviceWorker" in navigator)
-  navigator.serviceWorker.register("./sw.js");
+  navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
