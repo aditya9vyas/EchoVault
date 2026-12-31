@@ -14,6 +14,12 @@
 4. Save a screenshot with English text. Search for a word inside the image and open the result to inspect the transcription.
 5. Use **Settings → Remove examples** to start with an empty vault.
 
+## Accounts and appearance
+
+Use the sun or moon in the header to switch themes. EchoVault follows your system preference until you choose a theme. Settings exports text and links as JSON.
+
+[Optional Firebase setup and privacy](docs/cloud.md) covers Google sign-in, account-specific libraries and automatic sync. Deployments without Firebase configuration use local mode.
+
 ## How retrieval works
 
 | Stage | Implementation |
@@ -35,8 +41,8 @@ On an HTTPS page, select **Save this page**. Open or refresh the hosted vault to
 ## Privacy and limits
 
 - The first load downloads the model and runtime. Stay online until the service worker finishes installing. No paid inference API or account is required.
-- Files and queries are processed on device. GitHub Pages serves static assets and receives ordinary web requests. Opening source links visits their external websites.
-- Data belongs to this browser profile and origin. Other pages on the same origin share storage access. There is no vault password, application-level encryption, backup or device sync. Clearing site data removes the library. Keep originals elsewhere.
+- Search and extraction run on device. In account mode, synced content, including original files, is sent to Firebase. GitHub Pages serves static assets and receives ordinary web requests. Opening source links visits their external websites.
+- Local data belongs to this browser profile and origin. Other pages on the same origin share storage access. There is no vault password, application-level encryption, backup or device sync. Clearing site data removes the library. Keep originals elsewhere.
 
 ## Development
 
