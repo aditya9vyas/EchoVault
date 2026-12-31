@@ -9,4 +9,4 @@ for file in config.json tokenizer.json tokenizer_config.json onnx/model_quantize
     mv "$dest.tmp" "$dest"
   fi
 done
-(cd extension && zip -q ../public/echovault.zip *.js *.json)
+(cd extension && zip -q ../public/echovault.zip *.js *.json *.html)
