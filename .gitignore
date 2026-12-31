@@ -5,3 +5,7 @@ test-results/
 .env*
 public/runtime/
 public/echovault.zip
+
+.firebase/
+*-debug*.log
+firebase-debug.log
