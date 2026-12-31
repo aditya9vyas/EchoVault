@@ -145,7 +145,8 @@ header {
   color: white;
 }
 #theme,
-.toolbar h2 + button {
+.toolbar h2 + button,
+#newNote[hidden] + #filters {
   margin-left: auto;
 }
 #menu {
@@ -840,4 +841,26 @@ dialog button:disabled {
   flex: 1 1 270px;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+#newNote {
+  white-space: nowrap;
+  padding: 10px 15px;
+  font-size: 13px;
+}
+#noteForm textarea {
+  line-height: 1.6;
+  resize: vertical;
+  max-height: 48vh;
+}
+dialog:has(#noteForm) {
+  width: min(640px, 94%);
+}
+@media (max-width: 580px) {
+  .toolbar:has(#newNote:not([hidden])) {
+    flex-wrap: wrap;
+  }
+  #newNote {
+    padding: 10px;
+  }
 }

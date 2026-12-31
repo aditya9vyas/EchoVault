@@ -103,6 +103,7 @@ function age(x) {
         : date(x);
 }
 function render() {
+  $("#newNote").hidden = page !== "Note";
   $("#page").textContent = page in types ? page + "s" : page;
   const nav = (key, i, count) =>
     `<button class="${key === page ? "active" : ""}" data-page="${key}">${icon(i)}${key in types ? key + "s" : key} <small>${count ?? ""}</small></button>`;
@@ -149,7 +150,7 @@ function render() {
         const group =
           timeline && previous !== date(x) ? `<h3>${date(x)}</h3>` : "";
         previous = date(x);
-        return `${group}<div class="card"><button class="open" data-open="${x.id}">${preview(x)}<div class="info"><small>${icon(types[x.type])}${x.type} · ${age(x)}</small><b>${esc(x.title)}</b><small>${esc(x.url ? new URL(x.url).hostname : x.art ? "Example" : x.file?.name || "Local note")}</small></div></button><button class="star ${x.star ? "gold" : ""}" data-star="${x.id}" aria-label="Toggle favorite" aria-pressed="${!!x.star}">${icon(Star)}</button></div>`;
+        return `${group}<div class="card"><button class="open" data-open="${x.id}">${preview(x)}<div class="info"><small>${icon(types[x.type])}${x.type} · ${age(x)}</small><b>${esc(x.title)}</b><small>${esc(x.url ? new URL(x.url).hostname : x.art ? "Example" : x.file?.name || (account ? "Note" : "Local note"))}</small></div></button><button class="star ${x.star ? "gold" : ""}" data-star="${x.id}" aria-label="Toggle favorite" aria-pressed="${!!x.star}">${icon(Star)}</button></div>`;
       })
       .join("") ||
     '<div class="empty">No memories here yet. Try another search or add a memory.</div>';
@@ -264,11 +265,70 @@ results.onclick = async (e) => {
   dialog(
     `<small>${x.type} · ${date(x)} ${x.art ? "· Example" : ""}</small><h2>${esc(x.title)}</h2>${x.type === "Image" ? preview(x) : ""}<p class="body">${esc(x.body)}</p><div class="actions">${x.url ? `<a target="_blank" rel="noreferrer" href="${esc(x.url)}">Open source ${icon(ArrowUpRight)}</a>` : ""}${x.file ? `<a href="${fileURL(x)}" download="${esc(x.file.name)}">Original ${icon(Download)}</a>` : ""}${!x.file ? '<button id="edit">Edit</button>' : ""}<button id="delete">${icon(Trash2)} Delete</button></div>`,
   );
-  if ($("#edit")) $("#edit").onclick = () => editor(x);
+  if ($("#edit"))
+    $("#edit").onclick = () => (x.type === "Note" ? noteEditor(x) : editor(x));
   $("#delete").onclick = () => {
     if (confirm("Delete this memory?")) remove([x]);
   };
 };
+$("#newNote").onclick = () => noteEditor();
+function noteEditor(x = {}) {
+  const owner = account;
+  dialog(`<h2>${x.id ? "Edit note" : "New note"}</h2>
+ <form id="noteForm">
+ <label>Title (optional)<input name="title" placeholder="Use the first line as the title" value="${esc(x.title || "")}"></label>
+ <label>Note<textarea rows="10" placeholder="Start writing…" required></textarea></label>
+ <p id="error" role="alert"></p>
+ <button class="primary">Save note</button>
+ </form>`);
+  const form = $("#noteForm"),
+    body = form.querySelector("textarea"),
+    title = form.elements.namedItem("title"),
+    button = form.querySelector("button"),
+    error = $("#error");
+  body.value = x.body || "";
+  title.focus();
+  form.onkeydown = (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      if (!button.disabled) form.requestSubmit();
+    }
+  };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (button.disabled || owner !== account) return;
+    const text = body.value;
+    if (!text.trim()) {
+      error.textContent = "Write something before saving.";
+      body.focus();
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "Saving…";
+    try {
+      await save({
+        id: x.art ? crypto.randomUUID() : x.id || crypto.randomUUID(),
+        time: x.time || Date.now(),
+        type: "Note",
+        title: title.value.trim() || text.trim().split(/\r?\n/)[0].slice(0, 80),
+        body: text,
+        star: x.star,
+      });
+      if (account !== owner || !form.isConnected) return;
+      if (!x.id) {
+        input.value = "";
+        $("#reset").click();
+        search();
+      }
+      modal.close();
+      notify("Note saved");
+    } catch (err) {
+      error.textContent = err.message;
+      button.disabled = false;
+      button.textContent = "Save note";
+    }
+  };
+}
 function editor(x = {}) {
   const owner = account;
   dialog(`<h2>${x.id ? "Edit" : "Add"} memory</h2><form>
