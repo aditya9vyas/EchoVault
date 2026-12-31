@@ -9,6 +9,7 @@
   "content_scripts": [
     {
       "matches": ["https://aditya9vyas.github.io/EchoVault/*"],
+      "run_at": "document_start",
       "js": ["bridge.js"]
     }
   ]
