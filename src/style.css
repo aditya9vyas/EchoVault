@@ -824,3 +824,20 @@ dialog button:disabled {
   background: #303a62;
   color: white;
 }
+#pending {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 18px 4.4%;
+  padding: 16px 20px;
+  background: #5865ec16;
+  border: 1px solid #5865ec55;
+  border-radius: 14px;
+}
+#pending span {
+  flex: 1 1 270px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

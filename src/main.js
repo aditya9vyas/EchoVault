@@ -1,3 +1,4 @@
+import { useCaptures, linked, linkCaptures, requestCaptures } from "./captures";
 import "@fontsource-variable/manrope";
 import "./style.css";
 import "./wave";
@@ -386,6 +387,7 @@ async function switchLibrary(next, records) {
   $("#account").disabled = false;
   const current = ++mode;
   account = next;
+  useCaptures(account, notify);
   modal.close();
   document.body.classList.remove("show");
   for (const url of urls.values()) URL.revokeObjectURL(url);
@@ -418,16 +420,15 @@ async function switchLibrary(next, records) {
   } else items = records;
   render();
   index();
-  if (started) window.postMessage({ kind: "echo-ready" }, location.origin);
 }
 $("#account").onclick = () => {
   const owner = account;
-  const key = "capture-" + owner?.user.uid;
+
   dialog(
     owner
       ? `<h2>My account</h2><b>${esc(owner.user.email)}</b><p id="cloudState">${esc($("#sync").textContent)}</p><p>Changes sync across devices signed in with this Google account. Each file can be up to 8.4 MB.</p>
  <button id="import">Copy local memories to cloud</button>
- <label><input id="capture" type="checkbox" ${localStorage.getItem(key) ? "checked" : ""}> Import extension captures to this account</label>
+ <label><input id="capture" type="checkbox" ${linked(owner.user) ? "checked" : ""}> Import extension captures to this account</label><button id="retryCapture">Check for queued pages</button>
  <button id="logout">Sign out</button><p id="feedback"></p>`
       : "<h2>Local demo</h2><p>This test build uses browser storage.</p>",
   );
@@ -472,15 +473,14 @@ $("#account").onclick = () => {
       feedback.textContent = ++count + " copied. Local copies kept.";
     }
   });
-  if (owner)
-    $("#capture").onchange = (e) => {
-      if (e.target.checked) {
-        localStorage.setItem(key, "yes");
-        window.postMessage({ kind: "echo-ready" }, location.origin);
-      } else localStorage.removeItem(key);
+  if (owner) {
+    $("#capture").onchange = (e) => linkCaptures(e.target.checked);
+    $("#retryCapture").onclick = () => {
+      modal.close();
+      requestCaptures();
     };
+  }
 };
-let started = false;
 const emulate = import.meta.env.DEV && import.meta.env.VITE_EMULATE === "true";
 const config = emulate
   ? {
@@ -528,29 +528,5 @@ if (config) {
   }
 } else if (localDemo) await switchLibrary(null);
 else $("#authStatus").textContent = "Sign-in unavailable. Please reload later.";
-window.addEventListener("message", async (e) => {
-  if (
-    e.origin !== location.origin ||
-    e.source !== window ||
-    e.data?.kind !== "echo-item"
-  )
-    return;
-  const { item, id } = e.data;
-  if (!mode || (!account && !localDemo)) return;
-  if (account && !localStorage.getItem("capture-" + account.user.uid)) return;
-  if (typeof item?.url !== "string" || !/^https:\/\//.test(item.url)) return;
-  await save({
-    id: crypto.randomUUID(),
-    type: "Website",
-    title: String(item.title),
-    body: String(item.body),
-    url: new URL(item.url).href,
-    time: item.time,
-  });
-  window.postMessage({ kind: "echo-ack", id }, location.origin);
-});
-started = true;
-if (account || localDemo)
-  window.postMessage({ kind: "echo-ready" }, location.origin);
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });

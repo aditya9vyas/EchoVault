@@ -35,7 +35,7 @@ Keyword search covers the full extracted text. The semantic model sees the begin
 
 Unzip the extension, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`.
 
-On an HTTPS page, select **Save this page**. Open or refresh the hosted vault to import queued pages. Auto-save requests permission separately for each site. Enable it only on sites where you are comfortable storing visible text. It can capture private content. The extension skips password forms and strips URL queries and fragments. It keeps up to 50,000 characters per page and one queued copy per path.
+On an HTTPS page, select **Save this page**. Open the hosted vault in the same Chrome profile. Confirm the displayed email and choose **Connect extension** to import queued pages and link future captures. The vault must be open and signed in for uploads. Check **Account → Check for queued pages** to retry. Leave the extension installed until the queue drains. Auto-save requests permission separately for each site. Enable it only on sites where you are comfortable storing visible text. It can capture private content. The extension skips password forms and strips URL queries and fragments. It keeps up to 50,000 characters per page and removes each queued page only after the vault confirms the write.
 
 ## Privacy and limits
 

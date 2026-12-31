@@ -5,13 +5,14 @@
   )
     return false;
   const url = location.origin + location.pathname;
+  const key = "item:" + crypto.randomUUID();
   await chrome.storage.local.set({
-    ["item:" + url]: {
+    [key]: {
       url,
       title: document.title || url,
       body: document.body.innerText.slice(0, 50000),
       time: Date.now(),
     },
   });
-  return true;
+  return key;
 })();

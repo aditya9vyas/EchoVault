@@ -19,6 +19,7 @@ function fixture() {
   };
   const chrome = {
     storage: {
+      onChanged: { addListener: (fn) => (chrome.changed = fn) },
       local: {
         set: async (data) => Object.assign(queue, data),
         get: async () => queue,
@@ -26,14 +27,13 @@ function fixture() {
       },
     },
   };
-  return { chrome, queue, location, document };
+  return { chrome, queue, location, document, crypto };
 }
 test("capture strips query parameters and skips login forms", async () => {
   const context = fixture();
-  assert.equal(await vm.runInNewContext(source("capture"), context), true);
-  assert.deepEqual(Object.keys(context.queue), [
-    "item:https://example.org/articles/search",
-  ]);
+  const key = await vm.runInNewContext(source("capture"), context);
+  assert.match(key, /^item:/);
+  assert.equal(context.queue[key].url, "https://example.org/articles/search");
   context.document.querySelector = () => true;
   assert.equal(await vm.runInNewContext(source("capture"), context), false);
 });
@@ -68,4 +68,13 @@ test("capture remains queued until the vault acknowledges import", async () => {
     data: { kind: "echo-ack", id: sent[0].id },
   });
   assert.equal(Object.keys(context.queue).length, 0);
+  const key = await vm.runInNewContext(source("capture"), context);
+  context.chrome.changed({ [key]: { newValue: context.queue[key] } }, "local");
+  assert.equal(sent.length, 2);
+  await receive({
+    source: window,
+    origin,
+    data: { kind: "echo-ack", id: sent[0].id },
+  });
+  assert.ok(context.queue[key]);
 });

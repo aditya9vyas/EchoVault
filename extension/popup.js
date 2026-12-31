@@ -1,8 +1,24 @@
 const [save, auto] = document.querySelectorAll("button"),
   message = document.querySelector("p");
+let tracking;
+async function showQueue() {
+  const items = await chrome.storage.local.get(null);
+  const count = Object.keys(items).filter((k) => k.startsWith("item:")).length;
+  if (tracking && !items[tracking]) {
+    message.textContent = "Saved to your EchoVault account.";
+    tracking = null;
+  } else if (count)
+    message.textContent =
+      count +
+      " queued in Chrome. Open EchoVault in this profile and connect the extension to your account.";
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local") showQueue();
+});
 async function setup() {
+  await showQueue();
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab.url.startsWith("https://") || tab.incognito) {
+  if (!tab.url?.startsWith("https://") || tab.incognito) {
     save.disabled = true;
     message.textContent = "Use a regular HTTPS page.";
     return;
@@ -11,15 +27,23 @@ async function setup() {
     id = "site-" + new URL(tab.url).hostname;
   save.onclick = async () => {
     try {
+      save.disabled = true;
+      message.textContent = "Saving…";
       const [r] = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         files: ["capture.js"],
       });
-      message.textContent = r.result
-        ? "Saved. Open the vault to import."
-        : "Skipped protected page.";
+      if (!r.result) {
+        message.textContent = "Skipped protected page.";
+        return;
+      }
+      tracking = r.result;
+      await showQueue();
     } catch {
-      message.textContent = "Cannot save this page.";
+      message.textContent =
+        "Unable to queue this page. Check page access and Chrome storage.";
+    } finally {
+      save.disabled = false;
     }
   };
   const enabled = (
