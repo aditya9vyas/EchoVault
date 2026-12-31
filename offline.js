@@ -10,7 +10,15 @@ writeFileSync(
   "dist/sw.js",
   `
 const version='echovault-${Date.now()}'
-self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(${JSON.stringify(assets)})))
+self.oninstall=e=>e.waitUntil((async()=>{
+ const cache=await caches.open(version)
+ for(const file of ${JSON.stringify(assets)}){
+   const response=await fetch(file,{cache:'reload'})
+   if(!response.ok)throw Error(file)
+   const body=await response.arrayBuffer()
+   await cache.put(file,new Response(body,{headers:{'Content-Type':response.headers.get('Content-Type')||'application/octet-stream'}}))
+ }
+})())
 self.onactivate=e=>e.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('echovault-')&&key!==version)await caches.delete(key)
  await clients.claim()

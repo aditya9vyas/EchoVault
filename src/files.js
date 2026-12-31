@@ -21,7 +21,8 @@ export async function extract(file) {
   pdf.GlobalWorkerOptions.workerSrc = (
     await import("pdfjs-dist/build/pdf.worker.min.mjs?url")
   ).default;
-  const doc = await pdf.getDocument({ data: await file.arrayBuffer() }).promise;
+  const task = pdf.getDocument({ data: await file.arrayBuffer() });
+  const doc = await task.promise;
   const pages = [];
   try {
     for (let i = 1; i <= doc.numPages; i++) {
@@ -41,6 +42,6 @@ export async function extract(file) {
     }
     return { type: "PDF", body: pages.join("\n\n") };
   } finally {
-    await doc.destroy();
+    await task.destroy();
   }
 }
