@@ -1,1 +1,5 @@
-export default {base:'./',worker:{format:'es'},build:{target:'esnext'}}
+export default {
+  base: "./",
+  worker: { format: "es" },
+  build: { target: "esnext" },
+};

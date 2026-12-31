@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "build": "vite build",
+    "build": "vite build && node offline.js",
     "dev": "vite",
     "prepare-assets": "bash prepare.sh"
   },

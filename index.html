@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EchoVault · Personal search</title>
+    <link rel="icon" href="./logo.svg" />
+  </head>
+  <body>
+    <aside>
+      <strong><img src="./logo.svg" />EchoVault</strong>
+      <nav></nav>
+      <footer>
+        <button id="settings">Settings</button
+        ><small id="state">Stored on this device</small>
+      </footer>
+    </aside>
+    <main>
+      <header>
+        <button id="menu" aria-label="Menu"></button><b id="page"></b
+        ><button id="add" class="primary">Add memory</button>
+      </header>
+      <section>
+        <div class="hero">
+          <canvas></canvas>
+          <div class="intro">
+            <h1>Find what you remember<span>.</span></h1>
+            <p>Search across your saved pages, notes, images and PDFs.</p>
+          </div>
+          <label id="search"
+            ><input
+              type="search"
+              placeholder="Try “that article about typography”"
+              aria-label="Search memories"
+            /><kbd>⌘ K</kbd></label
+          >
+        </div>
+        <div class="toolbar">
+          <h2></h2>
+          <button id="filters">Filters</button>
+          <div class="switch">
+            <button id="grid" aria-label="Grid"></button
+            ><button id="list" aria-label="List"></button>
+          </div>
+        </div>
+        <div id="panel" hidden>
+          <select aria-label="Sort">
+            <option>Newest first</option>
+            <option>Oldest first</option>
+            <option>Title A–Z</option></select
+          ><label>From <input type="date" id="from" /></label
+          ><label>To <input type="date" id="to" /></label
+          ><button id="reset">Reset</button>
+        </div>
+        <div id="results"></div>
+      </section>
+    </main>
+    <dialog></dialog>
+    <div id="toast" role="status" hidden></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
