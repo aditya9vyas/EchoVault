@@ -22,6 +22,9 @@ import {
   ArrowUpRight,
   Download,
   Trash2,
+  Moon,
+  Sun,
+  CircleUserRound,
 } from "lucide";
 import { transaction, embed } from "./store";
 import { extract } from "./files";
@@ -153,13 +156,21 @@ function render() {
 function persist(x) {
   return transaction((s) => s.put(x));
 }
-async function save(x) {
+async function save(x, starOnly = false) {
+  if (account) return account.save(x, starOnly);
+  const session = mode;
   await persist(x);
+  if (mode !== session) return;
   items = [x, ...items.filter((t) => t.id !== x.id)];
   render();
   index();
 }
 async function remove(targets) {
+  if (account) {
+    await Promise.all(targets.map(account.remove));
+    modal.close();
+    return;
+  }
   await transaction((s) => targets.forEach((t) => s.delete(t.id)));
   items = items.filter((t) => !targets.includes(t));
   for (const t of targets) {
@@ -181,7 +192,7 @@ async function index() {
       const v = await embed(x.title + " " + x.body);
       if (items.includes(x)) {
         x.vector = v;
-        await persist(x);
+        if (!account) await persist(x);
       }
     }
     state.innerHTML = icon(ShieldCheck) + " Local AI ready";
@@ -244,8 +255,9 @@ results.onclick = async (e) => {
   const btn = e.target.closest("button");
   if (!btn) return;
   const x = items.find((t) => t.id === (btn.dataset.star || btn.dataset.open));
+  if (!x) return;
   if (btn.dataset.star) {
-    await save({ ...x, star: !x.star });
+    await save({ ...x, star: !x.star }, true);
     return;
   }
   dialog(
@@ -257,6 +269,7 @@ results.onclick = async (e) => {
   };
 };
 function editor(x = {}) {
+  const owner = account;
   dialog(`<h2>${x.id ? "Edit" : "Add"} memory</h2><form>
  ${x.id ? "" : '<label>Import an image, PDF or text file<input type="file" accept="image/png,image/jpeg,image/webp,.pdf,.txt,.md"></label>'}
  <label>Title<input name="title" placeholder="Give your memory a name" value="${esc(x.title || "")}"></label>
@@ -279,8 +292,9 @@ function editor(x = {}) {
         ? await extract(file)
         : { type: url ? "Website" : "Note", body: "" };
       const body = [$("textarea").value, data.body].filter(Boolean).join("\n");
+      if (account !== owner) throw Error("Account changed");
       await save({
-        id: x.id || crypto.randomUUID(),
+        id: x.art ? crypto.randomUUID() : x.id || crypto.randomUUID(),
         time: x.time || Date.now(),
         star: x.star,
         title,
@@ -300,19 +314,178 @@ function editor(x = {}) {
 }
 $("#add").onclick = () => editor();
 $("#settings").onclick = () => {
+  document.body.classList.remove("show");
   dialog(
-    `<h2>Settings</h2><h3>Local storage</h3><p>Memories stay in this browser profile. Clearing site data deletes them. Anyone using this profile can read them.</p><button id="examples">Remove examples</button><h3>Browser extension</h3><p>Unzip the download. In Chrome Extensions enable Developer mode and choose Load unpacked. Select the extracted folder. Open the hosted vault to import saved pages.</p><a href="./echovault.zip" download>${icon(Download)} Download extension</a>`,
+    `<h2>Settings</h2><button id="backup">Export text and links</button><h3>Library</h3>${account ? "<p>Cloud memories belong to your Google account. Sign out on shared devices.</p>" : `<p>Memories stay in this browser profile. Clearing site data deletes them. Anyone using this profile can read them.</p><button id="examples">Remove examples</button>`}<h3>Browser extension</h3><p>Unzip the download. In Chrome Extensions enable Developer mode and choose Load unpacked. Select the extracted folder. Open the hosted vault to import saved pages.</p><a href="./echovault.zip" download>${icon(Download)} Download extension</a>`,
   );
-  $("#examples").onclick = () => remove(items.filter((x) => x.art));
+  $("#backup").onclick = () => {
+    const data = items
+      .filter((x) => !x.art)
+      .map(({ title, body, url, time, star, type }) => ({
+        title,
+        body,
+        url,
+        time,
+        star,
+        type,
+      }));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+    );
+    a.download = "echovault-library.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  if ($("#examples"))
+    $("#examples").onclick = () => remove(items.filter((x) => x.art));
 };
-items = await transaction((s) => s.getAll());
-if (!items.length && !localStorage.started) {
-  await transaction((s) => examples.forEach((x) => s.put(x)));
-  items = examples;
+let account = null,
+  cloud,
+  mode = 0;
+const media = matchMedia("(prefers-color-scheme: dark)");
+function paint() {
+  const dark = localStorage.theme
+    ? localStorage.theme === "dark"
+    : media.matches;
+  document.documentElement.classList.toggle("dark", dark);
+  $("#theme").innerHTML = icon(dark ? Sun : Moon);
+  $("#theme").title = dark ? "Light mode" : "Dark mode";
 }
-localStorage.started = "1";
-render();
-index();
+paint();
+media.onchange = paint;
+$("#theme").onclick = () => {
+  localStorage.theme = document.documentElement.classList.contains("dark")
+    ? "light"
+    : "dark";
+  paint();
+};
+function status(text, error = false) {
+  $("#sync").classList.toggle("error", error);
+  $("#sync").textContent = text;
+  if ($("#cloudState")) $("#cloudState").textContent = text;
+}
+async function switchLibrary(next, records) {
+  if (next && account === next) {
+    for (const id of urls.keys())
+      if (!records.some((x) => x.id === id)) {
+        URL.revokeObjectURL(urls.get(id));
+        urls.delete(id);
+      }
+    items = records;
+    render();
+    index();
+    return;
+  }
+  $("#add").disabled = false;
+  $("#account").disabled = false;
+  const current = ++mode;
+  account = next;
+  modal.close();
+  document.body.classList.remove("show");
+  for (const url of urls.values()) URL.revokeObjectURL(url);
+  urls.clear();
+  items = [];
+  input.value = "";
+  page = "All memories";
+  $("#reset").click();
+  search();
+  $("#account").innerHTML =
+    icon(CircleUserRound) +
+    "<span>" +
+    esc(account ? account.user.displayName || account.user.email : "Account") +
+    "</span>";
+  if (!account) {
+    const local = await transaction((s) => s.getAll());
+    if (mode !== current) return;
+    if (!local.length && !localStorage.started) {
+      await transaction((s) => examples.forEach((x) => s.put(x)));
+      local.push(...examples);
+    }
+    if (mode !== current) return;
+    localStorage.started = "1";
+    items = local;
+    status("On this device");
+  } else items = records;
+  render();
+  index();
+  if (started) window.postMessage({ kind: "echo-ready" }, location.origin);
+}
+$("#account").onclick = () => {
+  const owner = account;
+  const key = "capture-" + owner?.user.uid;
+  dialog(
+    owner
+      ? `<h2>My account</h2><b>${esc(owner.user.email)}</b><p id="cloudState">${esc($("#sync").textContent)}</p><p>Changes sync across devices signed in with this Google account. Each file can be up to 8.4 MB.</p>
+ <button id="import">Copy local memories to cloud</button>
+ <label><input id="capture" type="checkbox" ${localStorage.getItem(key) ? "checked" : ""}> Import extension captures to this account</label>
+ <button id="logout">Sign out</button><p id="feedback"></p>`
+      : `<h2>Your library</h2><p>Local memories stay in this browser. Connect Google to create a separate private library and sync it across devices. You can copy local memories after signing in.</p>${cloud ? '<button id="login" class="primary">Continue with Google</button>' : "<p>Google sign-in is not configured yet. Local search and saving are available.</p>"}<p id="feedback"></p>`,
+  );
+  const action = (id, fn) => {
+    const button = $(id);
+    if (!button) return;
+    const feedback = $("#feedback");
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        await fn(feedback);
+      } catch (e) {
+        feedback.textContent = e.message;
+      } finally {
+        button.disabled = false;
+      }
+    };
+  };
+  action("#login", () => cloud.login());
+  action("#logout", () => cloud.logout());
+  action("#import", async (feedback) => {
+    const local = (await transaction((s) => s.getAll())).filter(
+      (x) => !x.art && !items.some((y) => y.id === x.id),
+    );
+    if (!local.length) {
+      feedback.textContent = "No new local memories.";
+      return;
+    }
+    if (
+      !confirm(
+        "Copy " +
+          local.length +
+          " memories, including files, to " +
+          owner.user.email +
+          "?",
+      )
+    )
+      return;
+    let count = 0;
+    for (const x of local) {
+      await owner.save(x);
+      feedback.textContent = ++count + " copied. Local copies kept.";
+    }
+  });
+  if (owner)
+    $("#capture").onchange = (e) => {
+      if (e.target.checked) {
+        localStorage.setItem(key, "yes");
+        window.postMessage({ kind: "echo-ready" }, location.origin);
+      } else localStorage.removeItem(key);
+    };
+};
+let started = false;
+const emulate = import.meta.env.DEV && import.meta.env.VITE_EMULATE === "true";
+const config = emulate
+  ? {
+      projectId: "demo-echovault",
+      apiKey: "demo",
+      authDomain: "demo-echovault.firebaseapp.com",
+    }
+  : JSON.parse(import.meta.env.VITE_FIREBASE_CONFIG || "null");
+if (config) {
+  $("#add").disabled = true;
+  $("#account").disabled = true;
+  const { connect } = await import("./cloud");
+  cloud = connect(config, switchLibrary, status, emulate);
+} else await switchLibrary(null);
 window.addEventListener("message", async (e) => {
   if (
     e.origin !== location.origin ||
@@ -321,6 +494,8 @@ window.addEventListener("message", async (e) => {
   )
     return;
   const { item, id } = e.data;
+  if (!mode) return;
+  if (account && !localStorage.getItem("capture-" + account.user.uid)) return;
   if (typeof item?.url !== "string" || !/^https:\/\//.test(item.url)) return;
   await save({
     id: crypto.randomUUID(),
@@ -332,6 +507,7 @@ window.addEventListener("message", async (e) => {
   });
   window.postMessage({ kind: "echo-ack", id }, location.origin);
 });
-window.postMessage({ kind: "echo-ready" }, location.origin);
+started = true;
+if (mode) window.postMessage({ kind: "echo-ready" }, location.origin);
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js");

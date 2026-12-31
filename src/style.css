@@ -144,7 +144,7 @@ header {
   background: #2938d8;
   color: white;
 }
-#add,
+#theme,
 .toolbar h2 + button {
   margin-left: auto;
 }
@@ -622,5 +622,115 @@ select,
   }
   p {
     font-size: 14px;
+  }
+}
+#theme,
+#account {
+  padding: 9px;
+  gap: 7px;
+  font-size: 14px;
+}
+#account {
+  border: 1px solid var(--line);
+}
+#account span {
+  overflow: hidden;
+  max-width: 125px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#sync {
+  margin: 0 12px 8px;
+  line-height: 1.5;
+}
+#sync.error {
+  color: #d55a58;
+}
+dialog button {
+  margin: 4px 0;
+}
+dialog p + button {
+  margin-top: 12px;
+}
+dialog button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+:root.dark {
+  color-scheme: dark;
+  --line: #30374e;
+  --muted: #a7b0c9;
+  --blue: #a8b2ff;
+  background: #101320;
+  color: #edf0ff;
+}
+.dark :is(aside, dialog, .card, .switch, #search, .star, kbd) {
+  background: #181d2d;
+  color: #e2e7ff;
+}
+.dark :is(input, select, textarea) {
+  background: #141929;
+  border-color: var(--line);
+}
+.dark #search input {
+  background: none;
+}
+.dark .hero {
+  background: linear-gradient(115deg, #202944, #292954 70%, #363374);
+}
+.dark :is(p, aside button, .switch button) {
+  color: #bcc6df;
+}
+.dark :is(.active, .switch .selected, button:hover, a:hover) {
+  background: #2c365b;
+  color: #c2cbff;
+}
+.dark .primary {
+  background: #525ff2;
+  color: white;
+}
+.dark .primary:hover {
+  background: #404ad7;
+}
+.dark .open:hover {
+  background: #1c2338;
+  color: inherit;
+}
+.dark .paper article {
+  color: #181b30;
+}
+.dark :is(#delete, #error, #sync.error) {
+  color: #ff9898;
+}
+.dark canvas {
+  opacity: 0.7;
+}
+@media (max-width: 680px) {
+  header {
+    gap: 5px;
+    padding: 0 3%;
+  }
+  #account span {
+    display: none;
+  }
+  #theme,
+  #account {
+    padding: 6px;
+  }
+  #add {
+    gap: 4px;
+    white-space: nowrap;
+  }
+  header b:before {
+    font-size: 16px;
+  }
+}
+@media (max-width: 385px) {
+  #add {
+    font-size: 0;
+    gap: 0;
+  }
+  #add svg {
+    width: 22px;
   }
 }
