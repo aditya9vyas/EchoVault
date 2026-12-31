@@ -1,13 +1,13 @@
 {
   "name": "echovault",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Local-first personal search for web pages, screenshots, PDFs and notes",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "build": "vite build && node offline.js",
     "dev": "vite",
-    "prepare-assets": "bash prepare.sh"
+    "prepare-assets": "bash prepare.sh",
+    "preview": "vite preview --base=/EchoVault/"
   },
   "keywords": [],
   "author": "",
